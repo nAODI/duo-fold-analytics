@@ -1,0 +1,11 @@
+# Personal usage data and local caches
+*.csv
+*.json
+*.log
+.env
+.env.*
+*.png
+*.jpg
+*.jpeg
+*.heic
+.DS_Store
