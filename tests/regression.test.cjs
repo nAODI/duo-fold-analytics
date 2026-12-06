@@ -14,7 +14,7 @@ new vm.Script('(async()=>{\n'+source+'\n})()');
 const date = (y,m,d,h=0,min=0,s=0)=>new Date(y,m-1,d,h,min,s);
 const event = (t,e)=>'sample,'+e+','+(+t/1000);
 const session = (t,seconds)=>[event(t,'open'),event(+t+seconds*1000,'closed')];
-const csv = (...rows)=>rows.flat().join('\n');
+const csv = (...rows)=>rows.flat(Infinity).join('\n');
 function boot({now=date(2026,12,6,23,30), raw='', family=null, files=new Map(), enabled=false, mod=1}={}){
   let reads=0, drawings=0, shares=0;
   class Clock extends Date { constructor(...args){super(...(args.length?args:[+now]));} static now(){return +now;} }
