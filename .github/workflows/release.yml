@@ -1,0 +1,136 @@
+name: Duo Fold Analytics Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g. v3.1.0-rc.1 or v3.1.0)'
+        required: true
+        type: string
+      release_type:
+        description: 'Draft, pre-release, or stable'
+        required: true
+        type: choice
+        default: draft
+        options:
+          - draft
+          - prerelease
+          - stable
+permissions:
+  contents: read
+concurrency:
+  group: duo-fold-release
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        timezone: [Asia/Shanghai, America/New_York]
+    env:
+      TZ: ${{ matrix.timezone }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/regression.test.cjs
+  release:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_TYPE: ${{ inputs.release_type }}
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate version and prevent overwrites
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$ ]]; then
+            echo 'Expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N' >&2
+            exit 1
+          fi
+          case "$RELEASE_TYPE" in
+            draft) ;;
+            prerelease) [[ "$VERSION" == *-rc.* ]] ;;
+            stable) [[ "$VERSION" != *-rc.* ]] ;;
+            *) exit 1 ;;
+          esac
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing overwrite' >&2
+            exit 1
+          fi
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq '.[].ref')"
+          if grep -Fxq "refs/tags/$VERSION" <<< "$existing"; then
+            echo 'Tag already exists; refusing reuse' >&2
+            exit 1
+          fi
+          # Match major.minor and, if present, patch in the production version.
+          python3 - <<'PY'
+          import os, re, pathlib
+          source = pathlib.Path('DuoFoldAnalytics.js').read_text(encoding='utf-8')
+          match = re.search(r"\bVERSION\s*=\s*['\"]([0-9]+\.[0-9]+(?:\.[0-9]+)?)['\"]", source)
+          if not match:
+              raise SystemExit('Production VERSION not found')
+          actual = match.group(1).split('.')
+          if len(actual) == 2:
+              actual.append('0')
+          requested = os.environ['VERSION'][1:].split('-')[0].split('.')
+          if actual != requested:
+              raise SystemExit('Release tag does not match production VERSION')
+          PY
+      - name: Package and verify identical installation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp DuoFoldAnalytics.js dist/DuoFoldAnalytics.js
+          cp DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt
+          cmp dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt
+          (cd dist && sha256sum DuoFoldAnalytics.js DuoFoldAnalytics.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - name: Extract version-specific release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, re
+          version = os.environ['VERSION'][1:].split('-')[0]
+          aliases = [version]
+          if version.endswith('.0'):
+              aliases.append(version[:-2])
+          pattern = r'^##\s+v?(?:' + '|'.join(map(re.escape, aliases)) + r')(?=\s|$)'
+          lines = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+          start = next((i for i, line in enumerate(lines) if re.match(pattern, line)), None)
+          if start is None:
+              raise SystemExit('No matching CHANGELOG section')
+          end = next((i for i in range(start+1, len(lines)) if lines[i].startswith('## ')), len(lines))
+          notes = '\n'.join(lines[start+1:end]).strip()
+          if not notes:
+              raise SystemExit('Empty release notes')
+          pathlib.Path('dist/notes.md').write_text(notes+'\n\nInstallation and project information: https://anndi.org/\n', encoding='utf-8')
+          PY
+      - name: Create release with verified assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=(--draft --latest=false)
+          if [[ "$VERSION" == *-rc.* ]]; then flags+=(--prerelease); fi
+          gh release create "$VERSION" --target "$TARGET_SHA" --title "Duo Fold Analytics $VERSION" --notes-file dist/notes.md "${flags[@]}" dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt dist/SHA256SUMS.txt
+          # Publish only after all assets have been uploaded successfully.
+          case "$RELEASE_TYPE" in
+            prerelease) gh release edit "$VERSION" --draft=false --prerelease --latest=false ;;
+            stable) gh release edit "$VERSION" --draft=false --prerelease=false --latest ;;
+            draft) ;;
+          esac
