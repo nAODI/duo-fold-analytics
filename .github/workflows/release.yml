@@ -1,8 +1,5 @@
 name: Duo Fold Analytics Release
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -25,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
-    if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v3.1.0 once (approved)')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -51,8 +48,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.event_name == 'push' && 'v3.1.0' || inputs.version }}
-      RELEASE_TYPE: ${{ github.event_name == 'push' && 'stable' || inputs.release_type }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_TYPE: ${{ inputs.release_type }}
       TARGET_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
@@ -102,8 +99,9 @@ jobs:
           mkdir -p dist
           cp DuoFoldAnalytics.js dist/DuoFoldAnalytics.js
           cp DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt
+          cp LICENSE dist/LICENSE.txt
           cmp dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt
-          (cd dist && sha256sum DuoFoldAnalytics.js DuoFoldAnalytics.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          (cd dist && sha256sum DuoFoldAnalytics.js DuoFoldAnalytics.txt LICENSE.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
       - name: Extract version-specific release notes
         shell: bash
         run: |
@@ -131,7 +129,7 @@ jobs:
           set -euo pipefail
           flags=(--draft --latest=false)
           if [[ "$VERSION" == *-rc.* ]]; then flags+=(--prerelease); fi
-          gh release create "$VERSION" --target "$TARGET_SHA" --title "Duo Fold Analytics $VERSION" --notes-file dist/notes.md "${flags[@]}" dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt dist/SHA256SUMS.txt
+          gh release create "$VERSION" --target "$TARGET_SHA" --title "Duo Fold Analytics $VERSION" --notes-file dist/notes.md "${flags[@]}" dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt dist/SHA256SUMS.txt dist/LICENSE.txt
           # Publish only after all assets have been uploaded successfully.
           case "$RELEASE_TYPE" in
             prerelease) gh release edit "$VERSION" --draft=false --prerelease --latest=false ;;
