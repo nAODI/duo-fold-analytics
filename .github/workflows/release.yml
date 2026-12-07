@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           flags=(--draft --latest=false)
           if [[ "$VERSION" == *-rc.* ]]; then flags+=(--prerelease); fi
-          gh release create "$VERSION" --target "$TARGET_SHA" --title "Duo Fold Analytics $VERSION" --notes-file dist/notes.md "${flags[@]}" dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt dist/SHA256SUMS.txt dist/LICENSE.txt
+          gh release create "$VERSION" --target "$TARGET_SHA" --title "Duo Fold Analytics $VERSION" --notes-file dist/notes.md "${flags[@]}" dist/DuoFoldAnalytics.js dist/DuoFoldAnalytics.txt dist/LICENSE.txt
           # Publish only after all assets have been uploaded successfully.
           case "$RELEASE_TYPE" in
             prerelease) gh release edit "$VERSION" --draft=false --prerelease --latest=false ;;
