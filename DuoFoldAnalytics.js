@@ -1,4 +1,12 @@
-// Duo Fold Analytics v3.1 — Public Edition
+// Duo Fold Analytics v3.1.1 — Public Edition
+// Copyright © 2026. Published through anndi.org (GitHub: nAODI).
+// All rights not expressly granted are reserved.
+// Personal Use License v1.0
+// SPDX-License-Identifier: LicenseRef-DuoFold-Personal-1.0
+// Free for personal use and private modification.
+// Redistribution and commercial use require permission,
+// except as permitted by the license.
+// Full license: https://github.com/nAODI/duo-fold-analytics/blob/main/LICENSE
 // Project blog: https://anndi.org/
 // Duo Fold Analytics — published via anndi.org
 // Designed for CSV logs produced by Folds: https://bttnns.com/folds/
@@ -464,7 +472,7 @@ function dashboard(a, status=null, diagnosticOn=false){
   ${reports}
   <p>统计规则：展开计数会过滤连续重复状态；时长仅统计已闭合会话，跨日会按实际重叠时长分配。平均与最长按窗口内开始、且在统计截止前闭合的完整会话计算（跨日尾段不另计一次）；历史单次最长的日期按该会话开始日期记录。同比为去年同月或去年同 ISO 周，环比为上月或上周的同进度；若历史数据不足则不计算。忽略重复或孤立事件 ${a.ignored} 条。${a.suspicious?`发现 ${a.suspicious} 次超过 ${SETTINGS.suspiciousSessionHours} 小时的会话，建议核对原始记录；未自动截断。`:""}所有数据仅在本机处理。</p>
   ${section('运行状态', `<div class="switchrow"><span>性能诊断</span><button id="diagnostic-switch" class="switch ${diagnosticOn?'on':''}" role="switch" aria-label="性能诊断" aria-checked="${diagnosticOn}" onclick="toggleDiagnostic()"></button></div><p id="diagnostic-status">${diagnosticOn?(status?.message||'正在积累运行样本。'):'诊断已关闭，不新增性能日志。'}</p><p>评价依据脚本耗时及运行记录，并非实测电池耗电。</p><button onclick="requestAction('export')">导出诊断报告</button><button class="danger" onclick="requestAction('clear')">清除诊断记录</button><p id="diagnostic-action">导出或清除时，请关闭本报告以继续系统操作。</p>`)}
-  <footer>Duo Fold Analytics · v3.1 Public Edition<br>项目博客：<a href="https://anndi.org/" onclick="resetActions();document.getElementById('share-status').textContent='关闭报告后打开项目博客。'">anndi.org</a><br>数据采集：<a href="https://bttnns.com/folds/" onclick="resetActions();document.getElementById('share-status').textContent='关闭报告后打开 Folds 网站。'">Folds</a></footer>
+  <footer>Duo Fold Analytics · v3.1.1 Public Edition<br>项目博客：<a href="https://anndi.org/" onclick="resetActions();document.getElementById('share-status').textContent='关闭报告后打开项目博客。'">anndi.org</a><br>数据采集：<a href="https://bttnns.com/folds/" onclick="resetActions();document.getElementById('share-status').textContent='关闭报告后打开 Folds 网站。'">Folds</a></footer>
   <script>
   const data=${hourTabsData};
   function resetActions(){document.querySelectorAll('.sharelink').forEach(b=>b.textContent=b.dataset.label);document.getElementById('share-status').textContent='点击分享后，关闭报告即可选择图片比例并打开系统分享菜单。';document.getElementById('diagnostic-action').textContent='导出或清除时，请关闭本报告以继续系统操作。';}
@@ -489,7 +497,7 @@ const cacheFor=m=>local.joinPath(local.documentsDirectory(),`duo-fold-widget-v27
 const cachePath=cacheFor(mode);
 // Reuse filenames; schema 31 in fingerprint invalidates earlier statistical semantics.
 // Diagnostics: only opt-in; no timers or network calls. Separate bounded logs by family.
-const VERSION='3.1', preferenceKey='org.anndi.duofold.diagnostics.enabled';
+const VERSION='3.1.1', preferenceKey='org.anndi.duofold.diagnostics.enabled';
 function diagnosticPreference(){try{if(Keychain.contains(preferenceKey))return Keychain.get(preferenceKey)==='true';}catch(e){}return SETTINGS.diagnostics.enabled===true;}
 const enabled=diagnosticPreference();
 const started=Date.now();
@@ -624,7 +632,7 @@ function saveShareDiagnostic(entry){
 
 let pendingAction=null, preferenceError=false;
 async function clearDiagnostics(){
-  const alert=new Alert();alert.title='清除诊断记录？';alert.message='仅清除本机 v2.7 / v2.8 / v3.0 / v3.1 的性能诊断日志，不影响原始 CSV 或统计缓存。';alert.addDestructiveAction('清除');alert.addCancelAction('取消');
+  const alert=new Alert();alert.title='清除诊断记录？';alert.message='仅清除本机 v2.7 / v2.8 / v3.0 / v3.1.x 的性能诊断日志，不影响原始 CSV 或统计缓存。';alert.addDestructiveAction('清除');alert.addCancelAction('取消');
   if(await alert.presentAlert()!==0)return;
   let failed=0;
   for(const v of ['27','28','30'])for(const f of logFamilies){const path=local.joinPath(doc,`duo-performance-v${v}-${f}.json`);try{if(local.fileExists(path))local.remove(path);}catch(e){failed++;}}
