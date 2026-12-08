@@ -1,5 +1,5 @@
 // Duo Fold Analytics v3.1.1 — Public Edition
-// Copyright © 2026. Published through anndi.org (GitHub: nAODI).
+// Copyright © 2026. Published through anndi.org.
 // All rights not expressly granted are reserved.
 // Personal Use License v1.0
 // SPDX-License-Identifier: LicenseRef-DuoFold-Personal-1.0
