@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.1.1 — Licensing & Distribution Update
+
+- Added the Personal Use License v1.0 notice to the script and included the bilingual license in release assets.
+- Simplified release attachments: JS, TXT and LICENSE.txt; SHA-256 verification remains internal to the release workflow.
+- Updated displayed and diagnostic version metadata.
+- No changes to statistics, caching, rendering logic or data collection.
+
 ## v3.1.0 — Reliability & Efficiency Update
 
 - Refined cross-midnight session statistics and daylight-saving-time comparisons.
