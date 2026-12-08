@@ -2,8 +2,8 @@
 
 ## v3.1.1 — Licensing & Distribution Update
 
-- Added the Personal Use License v1.0 notice to the script and included the bilingual license in release assets.
-- Simplified release attachments: JS, TXT and LICENSE.txt; SHA-256 verification remains internal to the release workflow.
+- Added the Personal Use License v1.0 notice to the script and retained the bilingual license in the repository.
+- Simplified release attachments: JS and TXT only; SHA-256 verification remains internal to the release workflow.
 - Updated displayed and diagnostic version metadata.
 - No changes to statistics, caching, rendering logic or data collection.
 
