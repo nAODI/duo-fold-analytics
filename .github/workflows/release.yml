@@ -1,8 +1,5 @@
 name: Duo Fold Analytics Release
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -25,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release v3.1.1 once (approved)')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -51,8 +48,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.event_name == 'push' && 'v3.1.1' || inputs.version }}
-      RELEASE_TYPE: ${{ github.event_name == 'push' && 'stable' || inputs.release_type }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_TYPE: ${{ inputs.release_type }}
       TARGET_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
